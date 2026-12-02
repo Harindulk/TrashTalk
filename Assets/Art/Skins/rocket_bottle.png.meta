@@ -1,14 +1,14 @@
 fileFormatVersion: 2
-guid: 7ecbbb4f935014356b00213b27335864
+guid: ea7a5ad228bdb4de8af237115ca64c6d
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 8870556935585911724
-    second: rocket_mint_0
+      213: -5260587704048387531
+    second: rocket_bottle_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
-    mipMapMode: 1
+    mipMapMode: 0
     enableMipMap: 1
     sRGBTexture: 1
     linearTexture: 0
@@ -128,13 +128,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: rocket_mint_0
+      name: rocket_bottle_0
       rect:
         serializedVersion: 2
-        x: 2
-        y: 8
-        width: 124
-        height: 229
+        x: 9
+        y: 6
+        width: 111
+        height: 232
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -143,8 +143,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: ca3d971e88c8a1b70800000000000000
-      internalID: 8870556935585911724
+      spriteID: 53a786eda53aef6b0800000000000000
+      internalID: -5260587704048387531
       vertices: []
       indices: 
       edges: []
@@ -163,7 +163,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      rocket_mint_0: 8870556935585911724
+      rocket_bottle_0: -5260587704048387531
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

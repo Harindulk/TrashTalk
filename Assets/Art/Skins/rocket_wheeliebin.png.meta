@@ -1,14 +1,14 @@
 fileFormatVersion: 2
-guid: 72d04b0eeec084ad39a2f23aa6f8b61e
+guid: 43fbde96232af4202a8879762d7dc872
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -3941054095646160303
-    second: rocket_grape_0
+      213: -3580856620003428580
+    second: rocket_wheeliebin_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
-    mipMapMode: 1
+    mipMapMode: 0
     enableMipMap: 1
     sRGBTexture: 1
     linearTexture: 0
@@ -128,13 +128,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: rocket_grape_0
+      name: rocket_wheeliebin_0
       rect:
         serializedVersion: 2
-        x: 2
-        y: 8
-        width: 124
-        height: 229
+        x: 9
+        y: 6
+        width: 111
+        height: 218
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -143,8 +143,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 15a896c3e209e49c0800000000000000
-      internalID: -3941054095646160303
+      spriteID: c17f61550ed3e4ec0800000000000000
+      internalID: -3580856620003428580
       vertices: []
       indices: 
       edges: []
@@ -163,7 +163,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      rocket_grape_0: -3941054095646160303
+      rocket_wheeliebin_0: -3580856620003428580
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

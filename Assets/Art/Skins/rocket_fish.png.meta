@@ -1,14 +1,14 @@
 fileFormatVersion: 2
-guid: 68540a47c46a7475fb4605a54780f75b
+guid: 21423c1db9a4740398b13e6061153a1f
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 713879298892782556
-    second: rocket_ocean_0
+      213: 8134134669538483099
+    second: rocket_fish_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
-    mipMapMode: 1
+    mipMapMode: 0
     enableMipMap: 1
     sRGBTexture: 1
     linearTexture: 0
@@ -128,13 +128,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: rocket_ocean_0
+      name: rocket_fish_0
       rect:
         serializedVersion: 2
-        x: 2
-        y: 8
-        width: 124
-        height: 229
+        x: 9
+        y: 6
+        width: 101
+        height: 230
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -143,8 +143,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: cdb5207a07538e900800000000000000
-      internalID: 713879298892782556
+      spriteID: b9bd70da26042e070800000000000000
+      internalID: 8134134669538483099
       vertices: []
       indices: 
       edges: []
@@ -163,7 +163,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      rocket_ocean_0: 713879298892782556
+      rocket_fish_0: 8134134669538483099
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
