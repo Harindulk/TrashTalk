@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes">
+    <title>{{{ PRODUCT_NAME }}}</title>
+    <!-- Playgama Bridge ships inside the archive and reads playgama-bridge-config.json beside it. -->
+    <script src="playgama-bridge.js"></script>
+    <style>
+      html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #8fd3f4; }
+      body { touch-action: none; -webkit-user-select: none; user-select: none; }
+      /* 16:9 letterboxed in any window. */
+      #unity-canvas { position: absolute; inset: 0; margin: auto; display: block; outline: none; background: #8fd3f4;
+        width: min(100vw, calc(100vh * 16 / 9)); height: min(100vh, calc(100vw * 9 / 16)); }
+      #tt-loading { position: fixed; left: 50%; bottom: 18%; width: 40vw; max-width: 420px; height: 14px; transform: translateX(-50%);
+        border-radius: 7px; background: rgba(29, 26, 47, 0.25); }
+      #tt-loading-bar { width: 4%; height: 100%; border-radius: 7px; background: #1d1a2f; }
+    </style>
+  </head>
+  <body>
+    <canvas id="unity-canvas" tabindex="-1" oncontextmenu="return false"></canvas>
+    <div id="tt-loading"><div id="tt-loading-bar"></div></div>
+    <script src="Build/{{{ LOADER_FILENAME }}}"></script>
+    <script>
+      // Trash Talk on Playgama: bridge.initialize(), then the save from Bridge storage, then Unity. In-game calls go through
+      // Assets/Scripts/Portal.jslib. A failed SDK (ad blocker, broken config) is logged and the game plays on without ads.
+      document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+      var bar = document.getElementById('tt-loading-bar');
+      var portal = window.bridge
+        ? window.bridge.initialize().then(function () { window.TTBridge = window.bridge; })
+            .catch(function (e) { console.warn('[TrashTalk] Bridge did not start; playing without it', e); })
+        : Promise.resolve();
+
+      // Unity starts once the save is read (10 s cap). With no SDK or no answer, TTSaveData stays unset and nothing is saved over it.
+      var saveLoaded = Promise.race([
+        portal.then(function () {
+          if (!window.TTBridge) return;
+          return window.TTBridge.storage.get('trashtalk').then(function (data) {
+            window.TTSaveData = typeof data === 'string' ? data : '';
+          });
+        }).catch(function (e) { console.warn('[TrashTalk] save did not load', e); }),
+        new Promise(function (resolve) { setTimeout(resolve, 10000); })
+      ]);
+
+      saveLoaded.then(function () {
+        return createUnityInstance(document.getElementById('unity-canvas'), {
+          dataUrl: "Build/{{{ DATA_FILENAME }}}",
+          frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+#if USE_WASM
+          codeUrl: "Build/{{{ CODE_FILENAME }}}",
+#endif
+          streamingAssetsUrl: "StreamingAssets",
+          companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+          productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+          productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+          devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2)
+        }, function (progress) {
+          bar.style.width = Math.max(4, 100 * progress) + '%';
+        }).then(function (instance) {
+          window.TTUnity = instance;
+          document.getElementById('tt-loading').remove();
+          var b = window.TTBridge;
+          if (!b) return;
+          // Platform mute / pause (and a hidden tab) silence the game.
+          var muted = function () { return b.platform.isAudioEnabled === false || !!b.platform.isPaused || document.hidden; };
+          var send = function () { instance.SendMessage('Systems', 'OnPortalMute', muted() ? '1' : '0'); };
+          try { b.platform.on(b.EVENT_NAME.AUDIO_STATE_CHANGED, send); b.platform.on(b.EVENT_NAME.PAUSE_STATE_CHANGED, send); } catch (e) { }
+          document.addEventListener('visibilitychange', send);
+          send();
+        });
+      }).catch(function (message) { console.error(message); });
+    </script>
+  </body>
+</html>

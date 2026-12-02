@@ -46,6 +46,13 @@ public class UI : MonoBehaviour
     public Text roastText;
     public string[] roasts;                // lose-screen heckles
 
+    [Header("Packs, coins, ads")]
+    public Text coinsText;        // top corner on menus and the win screen
+    public Text packText;         // under PICK A LEVEL
+    public GameObject packPrev, packNext;
+    public Text winCoinsText;
+    public GameObject adDouble, adContinue, adSkip;
+
     [Header("Overlay")]
     public Text banner;
     public Text coachText;   // Tutorial writes here
@@ -58,6 +65,7 @@ public class UI : MonoBehaviour
     float hintStart;
     Vector2 fuelBase, bannerBase;
     Coroutine bannerCo;
+    int page;
 
     void Awake()
     {
@@ -91,6 +99,10 @@ public class UI : MonoBehaviour
         if (entering) EnterLevel(g);
         hud.SetActive(inLevel);
 
+        coinsText.gameObject.SetActive(s == GameState.Title || s == GameState.LevelSelect || s == GameState.LevelWon);
+        coinsText.text = g.Coins + " COINS";
+        adContinue.SetActive(g.CanContinue);
+        adSkip.SetActive(g.CanSkip);
         if (s == GameState.Title) soundLabel.text = SoundLabel();
         if (s == GameState.LevelSelect) RefreshLevels(g);
         if (s == GameState.Paused || s == GameState.LevelWon || s == GameState.LevelLost) Sfx.Play("whoosh", 0.6f);
@@ -116,14 +128,20 @@ public class UI : MonoBehaviour
 
     void RefreshLevels(Game g)
     {
+        page = Mathf.Clamp(page, 0, g.PackCount - 1);
+        packPrev.SetActive(page > 0);
+        packNext.SetActive(page < g.PackCount - 1);
+        int have = g.TotalStars, need = g.PackNeed(page);
+        packText.text = "PACK " + (page + 1) + (have < need ? "  -  NEED " + need + " STARS (YOU HAVE " + have + ")" : "  -  " + have + " STARS");
         for (int i = 0; i < levelButtons.Length; i++)
         {
             var b = levelButtons[i];
-            bool open = i < g.LevelCount && g.IsUnlocked(i);
-            int stars = g.GetStars(i);
+            int lvl = page * g.packSize + i;
+            bool open = lvl < g.LevelCount && g.IsUnlocked(lvl);
+            int stars = g.GetStars(lvl);
             b.button.interactable = open;
             ((Image)b.button.targetGraphic).sprite = open ? b.openSprite : lockedSprite;
-            b.label.text = open ? (i + 1).ToString() : "?";
+            b.label.text = open ? (lvl + 1).ToString() : "?";
             b.label.color = open ? b.openInk : new Color(0.16f, 0.12f, 0.20f);
             b.lockedTag.SetActive(!open);
             for (int k = 0; k < b.stars.Length; k++)
@@ -139,10 +157,18 @@ public class UI : MonoBehaviour
         int stars = Mathf.Clamp(g.LastStars, 0, 3);
         winWord.text = stars >= 3 ? "SPOTLESS!" : stars == 2 ? "CLEAN!" : "GOOD ENOUGH";
         foreach (var s in winStars) { s.color = StarOff; s.transform.localScale = Vector3.one; s.transform.localRotation = Quaternion.identity; }
+        ShowWinCoins(g);
         bool hasNext = g.LevelIndex + 1 < g.LevelCount;
         nextButton.SetActive(hasNext);
         beatText.SetActive(!hasNext);
         StartCoroutine(SlamStars(stars));
+    }
+
+    void ShowWinCoins(Game g)
+    {
+        winCoinsText.text = "+" + g.LastCoins + " COINS";
+        coinsText.text = g.Coins + " COINS";
+        adDouble.SetActive(g.CanDouble);
     }
 
     void UpdateHud(Game g)
@@ -159,6 +185,7 @@ public class UI : MonoBehaviour
         {
             for (int i = 0; i < rocketIcons.Length; i++)
             {
+                rocketIcons[i].gameObject.SetActive(i < g.Root.rocketsInScene.Count); // the "+1 rocket" reward adds one
                 rocketIcons[i].color = i < g.RocketsLeft ? Color.white : StarOff;
                 if (i == g.RocketsLeft && shownRockets >= 0) StartCoroutine(Punch(rocketIcons[i].transform, 0.6f));
             }
@@ -189,8 +216,20 @@ public class UI : MonoBehaviour
         g.GoToLevelSelect();
     }
 
-    public void OpenLevels() => Game.I.GoToLevelSelect();
-    public void PlayLevel(int index) => Game.I.StartLevel(index);
+    public void OpenLevels()
+    {
+        var g = Game.I;
+        page = 0;
+        for (int i = 0; i < g.LevelCount; i++) if (g.IsUnlocked(i)) page = i / g.packSize; // the newest open pack
+        g.GoToLevelSelect();
+    }
+
+    public void PlayLevel(int index) => Game.I.StartLevel(page * Game.I.packSize + index);
+    public void PrevPack() { page--; RefreshLevels(Game.I); Sfx.Play("click"); }
+    public void NextPack() { page++; RefreshLevels(Game.I); Sfx.Play("click"); }
+    public void AdDouble() { Game.I.AdDouble(); ShowWinCoins(Game.I); }
+    public void AdContinue() => Game.I.AdContinue();
+    public void AdSkip() => Game.I.AdSkip();
     public void Next() => Game.I.NextLevel();
     public void Pause() => Game.I.TogglePause();
     public void Resume() => Game.I.TogglePause();

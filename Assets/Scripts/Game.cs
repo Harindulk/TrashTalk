@@ -8,11 +8,20 @@ public class Game : MonoBehaviour
     public static Game I;
 
     [Header("Wiring")]
-    public string[] levelScenes;        // Level01..Level10 scene names, in play order (all in Build Settings)
+    public string[] levelScenes;        // Level01..Level30 scene names, in play order (all in Build Settings)
     public GameObject menuBackdrop;     // scene backdrop shown behind the menus
+    public Rocket rocketPrefab;         // spare rocket for the rewarded "+1 rocket"
 
     [Header("Tuning")]
     public float settleDelay = 0.6f;   // pause after everything lands before deciding win/lose/reload
+    public int packSize = 10;
+    public int[] packStars = { 0, 15, 40 }; // total stars needed to open each pack
+    public int coinsPerStar = 10, coinsPerCombo = 5;
+
+    [Header("Ads")]
+    public int levelsPerInterstitial = 3;
+    public float firstInterstitialAfter = 120f, interstitialGap = 180f; // seconds of session / since the last ad
+    public int failsBeforeSkip = 2;
 
     [Header("Runtime")]
     public GameState State;
@@ -22,7 +31,8 @@ public class Game : MonoBehaviour
     public int RocketsLeft, RocketsUsed, Scored, Missed, Combo;
     public Rocket ActiveRocket;
     public int ActiveTrash;
-    public int LastStars;
+    public int LastStars, LastCoins, MaxCombo, Fails;
+    public bool Continued, Doubled;
 
     public int LevelCount => levelScenes.Length;
     Scene levelScene;
@@ -39,14 +49,23 @@ public class Game : MonoBehaviour
 
     static readonly Rect MenuBounds = new Rect(-8, -2, 38, 30);
 
+    int levelsSinceAd;
+    float lastAdTime = -999f;
+    bool readySent;
+
     void Awake()
     {
         I = this;
         Application.targetFrameRate = 60;
         Time.timeScale = 1f;
+        LoadBlob(Portal.Load());
     }
 
-    void Start() => GoToTitle();
+    void Start()
+    {
+        GoToTitle();
+        if (!readySent) { readySent = true; Portal.Message("game_ready"); }
+    }
 
     void Update()
     {
@@ -92,17 +111,22 @@ public class Game : MonoBehaviour
         ShowMenuScene();
         State = GameState.Title;
         Sfx.Music(true);
+        Portal.Banner(true);
     }
 
     public void GoToLevelSelect()
     {
         ShowMenuScene();
         State = GameState.LevelSelect;
+        Portal.Banner(true);
     }
 
     public void StartLevel(int index)
     {
-        LevelIndex = Mathf.Clamp(index, 0, LevelCount - 1);
+        index = Mathf.Clamp(index, 0, LevelCount - 1);
+        if (index != LevelIndex) Fails = 0;
+        LevelIndex = index;
+        Portal.Banner(false);
 
         ClearLevel();
         menuBackdrop.SetActive(false);
@@ -117,7 +141,8 @@ public class Game : MonoBehaviour
         levelScene = root.gameObject.scene;
         Queue = new List<Trash>(Root.trashInScene);
         RocketsLeft = Root.rocketsInScene.Count;
-        RocketsUsed = Scored = Missed = Combo = 0;
+        RocketsUsed = Scored = Missed = Combo = MaxCombo = 0;
+        Continued = Doubled = false;
         settleTimer = 0;
 
         if (CameraRig.I != null)
@@ -129,15 +154,66 @@ public class Game : MonoBehaviour
         if (UI.I != null) UI.I.Banner(Root.levelName);
         State = GameState.Playing;
         Sfx.Music(true);
+        Portal.Message("gameplay_started");
     }
 
     public void Restart() => StartLevel(LevelIndex);
 
+    // Between levels: an interstitial at most every few levels, never early in the session, never right after another ad.
     public void NextLevel()
     {
-        if (LevelIndex + 1 < LevelCount) StartLevel(LevelIndex + 1);
-        else GoToLevelSelect();
+        int next = LevelIndex + 1;
+        if (next >= LevelCount || !IsUnlocked(next)) { GoToLevelSelect(); return; }
+        levelsSinceAd++;
+        bool due = levelsSinceAd >= levelsPerInterstitial && Time.realtimeSinceStartup >= firstInterstitialAfter
+                   && Time.realtimeSinceStartup - lastAdTime >= interstitialGap;
+        if (!due) { StartLevel(next); return; }
+        levelsSinceAd = 0;
+        lastAdTime = Time.realtimeSinceStartup;
+        Portal.Show(Portal.Interstitial, _ => StartLevel(next));
     }
+
+    // ---------- Rewarded ads (always the player's choice; a missing ad just hides the button) ----------
+
+    public bool CanContinue => State == GameState.LevelLost && !Continued && rocketPrefab != null && Portal.CanAd(Portal.Rewarded);
+    public bool CanSkip => State == GameState.LevelLost && Fails >= failsBeforeSkip && LevelIndex + 1 < LevelCount && Portal.CanAd(Portal.Rewarded);
+    public bool CanDouble => State == GameState.LevelWon && !Doubled && LastCoins > 0 && Portal.CanAd(Portal.Rewarded);
+
+    public void AdContinue() => Rewarded(() =>
+    {
+        Continued = true;
+        var line = Root.rocketsInScene;
+        var r = Instantiate(rocketPrefab, Root.transform);
+        r.transform.position = new Vector3(-1.8f, 0.9f, 0f);
+        line.Add(r);
+        RocketsLeft++;
+        State = GameState.Playing;
+        Root.Launcher.Reload();
+    });
+
+    public void AdSkip() => Rewarded(() =>
+    {
+        SetInt("skip_" + LevelIndex, 1);
+        lastAdTime = Time.realtimeSinceStartup; // the reward counts as this break's ad
+        levelsSinceAd = 0;
+        StartLevel(LevelIndex + 1);
+    });
+
+    public void AdDouble() => Rewarded(() =>
+    {
+        Doubled = true;
+        SetInt("coins", Coins + LastCoins);
+        LastCoins *= 2;
+    });
+
+    void Rewarded(System.Action reward) => Portal.Show(Portal.Rewarded, earned =>
+    {
+        lastAdTime = Time.realtimeSinceStartup;
+        if (earned) reward();
+    });
+
+    public void OnAdDone(string earned) => Portal.Finish(earned == "1"); // SendMessage from Portal.jslib
+    public void OnPortalMute(string muted) => AudioListener.pause = muted == "1" || Portal.Showing; // platform audio/pause events, from the template
 
     public void TogglePause()
     {
@@ -156,8 +232,20 @@ public class Game : MonoBehaviour
     }
 
     public int GetStars(int level) => PlayerPrefs.GetInt("stars_" + level, 0);
+    public int Coins => PlayerPrefs.GetInt("coins", 0);
+    public int PackCount => (LevelCount + packSize - 1) / packSize;
+    public int PackNeed(int pack) => pack < packStars.Length ? packStars[pack] : packStars[packStars.Length - 1];
+    public bool PackOpen(int pack) => TotalStars >= PackNeed(pack);
 
-    public bool IsUnlocked(int level) => level <= 0 || GetStars(level - 1) >= 1;
+    public int TotalStars
+    {
+        get { int n = 0; for (int i = 0; i < LevelCount; i++) n += GetStars(i); return n; }
+    }
+
+    bool Cleared(int level) => GetStars(level) >= 1 || PlayerPrefs.GetInt("skip_" + level, 0) == 1;
+
+    // Beat (or skip) the level before it, and have the stars for its pack.
+    public bool IsUnlocked(int level) => (level <= 0 || Cleared(level - 1)) && PackOpen(level / packSize);
 
     public List<Trash> TakeLoad(int max)
     {
@@ -198,6 +286,7 @@ public class Game : MonoBehaviour
         ActiveTrash = live.Count;
         Scored++;
         Combo++;
+        MaxCombo = Mathf.Max(MaxCombo, Combo);
 
         if (Combo >= 2)
         {
@@ -231,12 +320,14 @@ public class Game : MonoBehaviour
 
     void Win()
     {
-        LastStars = RocketsUsed <= 1 ? 3 : RocketsUsed == 2 ? 2 : 1;
-        if (LastStars > GetStars(LevelIndex))
-        {
-            PlayerPrefs.SetInt("stars_" + LevelIndex, LastStars);
-            PlayerPrefs.Save();
-        }
+        // Stars count rockets past the fewest that can carry the whole pile (5 per rocket).
+        int extra = RocketsUsed - (Root.trashInScene.Count + 4) / 5;
+        LastStars = extra <= 0 ? 3 : extra == 1 ? 2 : 1;
+        if (LastStars > GetStars(LevelIndex)) SetInt("stars_" + LevelIndex, LastStars);
+        LastCoins = LastStars * coinsPerStar + (MaxCombo >= 2 ? MaxCombo * coinsPerCombo : 0);
+        SetInt("coins", Coins + LastCoins);
+        Fails = 0;
+        Portal.Message("gameplay_stopped");
         TrashCan.BroadcastWin();
         Sfx.Play("win");
         State = GameState.LevelWon;
@@ -244,10 +335,45 @@ public class Game : MonoBehaviour
 
     void Lose()
     {
+        Fails++;
+        Portal.Message("gameplay_stopped");
         TrashCan.BroadcastLose();
         Sfx.Play("lose");
         Juice.Shake(0.3f, 0.3f);
         State = GameState.LevelLost;
+    }
+
+    // ---------- Save (PlayerPrefs ints, mirrored to Bridge storage as "key=value;...") ----------
+
+    public void SetInt(string key, int value)
+    {
+        PlayerPrefs.SetInt(key, value);
+        PlayerPrefs.Save();
+        Portal.Save(SaveBlob());
+    }
+
+    string SaveBlob()
+    {
+        var sb = new System.Text.StringBuilder("coins=" + Coins);
+        for (int i = 0; i < LevelCount; i++)
+        {
+            if (GetStars(i) > 0) sb.Append(";stars_" + i + "=" + GetStars(i));
+            if (PlayerPrefs.GetInt("skip_" + i, 0) == 1) sb.Append(";skip_" + i + "=1");
+        }
+        return sb.ToString();
+    }
+
+    // Takes the portal's save over the local one, but never loses stars either side has.
+    static void LoadBlob(string blob)
+    {
+        if (string.IsNullOrEmpty(blob)) return;
+        foreach (var pair in blob.Split(';'))
+        {
+            var kv = pair.Split('=');
+            if (kv.Length != 2 || !int.TryParse(kv[1], out int v)) continue;
+            PlayerPrefs.SetInt(kv[0], kv[0].StartsWith("stars_") ? Mathf.Max(v, PlayerPrefs.GetInt(kv[0], 0)) : v);
+        }
+        PlayerPrefs.Save();
     }
 
     // ---------- Helpers ----------
