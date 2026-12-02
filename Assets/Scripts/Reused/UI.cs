@@ -32,7 +32,7 @@ public class UI : MonoBehaviour
 
     [Header("HUD")]
     public Text levelText;
-    public Text trashText, hintText;
+    public Text trashText, hintText, rocketText;
     public Image[] rocketIcons;
     public RectTransform fuelRoot, fuelFill;
     public Image fuelImg;
@@ -140,7 +140,7 @@ public class UI : MonoBehaviour
         for (int i = 0; i < rocketIcons.Length; i++) rocketIcons[i].sprite = g.rocketSkins[g.Skin];
         hintText.gameObject.SetActive(false); // re-enable replays its pop-in
         hintText.gameObject.SetActive(true);
-        for (int i = 0; i < rocketIcons.Length; i++) rocketIcons[i].gameObject.SetActive(i < g.Root.rocketsInScene.Count);
+        for (int i = 0; i < rocketIcons.Length; i++) rocketIcons[i].gameObject.SetActive(i == 0); // one icon + a counter
         shownTrash = shownRockets = -1;
         fuelRoot.localScale = Vector3.zero;
     }
@@ -202,12 +202,9 @@ public class UI : MonoBehaviour
 
         if (g.RocketsLeft != shownRockets)
         {
-            for (int i = 0; i < rocketIcons.Length; i++)
-            {
-                rocketIcons[i].gameObject.SetActive(i < g.Root.rocketsInScene.Count); // the "+1 rocket" reward adds one
-                rocketIcons[i].color = i < g.RocketsLeft ? Color.white : StarOff;
-                if (i == g.RocketsLeft && shownRockets >= 0) StartCoroutine(Punch(rocketIcons[i].transform, 0.6f));
-            }
+            rocketText.text = "x " + g.RocketsLeft;
+            rocketIcons[0].color = g.RocketsLeft > 0 ? Color.white : StarOff;
+            if (shownRockets >= 0) StartCoroutine(Punch(rocketText.transform, 0.4f));
             shownRockets = g.RocketsLeft;
         }
 
