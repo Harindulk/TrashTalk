@@ -1636,7 +1636,7 @@ PrefabInstance:
     - target: {fileID: 5316218773514098107, guid: a913728605fe044a78c97cdbe2496d7b, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: -3742511426972844216, guid: 3b3bb8d9bbe2f49f1954e1084a669310, type: 3}
+      objectReference: {fileID: 21300000, guid: 3b3bb8d9bbe2f49f1954e1084a669310, type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

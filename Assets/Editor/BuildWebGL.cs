@@ -29,6 +29,7 @@ public static class BuildWebGL
     {
         string old = PlayerSettings.WebGL.template;
         PlayerSettings.WebGL.template = template;
+        UnityEditor.WebGL.UserBuildSettings.codeOptimization = UnityEditor.WebGL.WasmCodeOptimization.DiskSizeLTO; // per-machine setting (Library/), so set it on every build
         var report = BuildPipeline.BuildPlayer(Scenes, path, BuildTarget.WebGL, BuildOptions.None);
         PlayerSettings.WebGL.template = old;
         AssetDatabase.SaveAssets(); // or the Playgama template stays on disk and the itch build picks it up

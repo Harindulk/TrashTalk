@@ -62,7 +62,7 @@ public class Game : MonoBehaviour
     {
         I = this;
         baseGravity = Physics2D.gravity; // project setting (Physics 2D), scaled per level
-        Application.targetFrameRate = 60;
+        Application.targetFrameRate = Application.platform == RuntimePlatform.WebGLPlayer ? -1 : 60; // web: the browser paces frames
         Time.timeScale = 1f;
         LoadBlob(Portal.Load());
     }
