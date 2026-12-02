@@ -6,6 +6,8 @@ public class LevelRoot : MonoBehaviour
 {
     public string levelName, hint;
     public float width = 30f;   // level spans x from -8 to width
+    public float gravity = 1f;  // x normal gravity (graveyard: floaty)
+    public float fuel = 1f;     // x rocket burn time (winter: cold rockets)
     public Launcher Launcher;
 
     public List<TrashCan> Cans = new List<TrashCan>();

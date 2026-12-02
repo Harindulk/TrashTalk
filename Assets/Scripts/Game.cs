@@ -17,7 +17,7 @@ public class Game : MonoBehaviour
     [Header("Tuning")]
     public float settleDelay = 0.6f;   // pause after everything lands before deciding win/lose/reload
     public int packSize = 10;
-    public int[] packStars = { 0, 15, 40 }; // total stars needed to open each pack
+    public int[] packStars = { 0, 15, 40, 50, 70, 90 }; // total stars needed to open each pack (about 55-60% of the stars before it)
     public int coinsPerStar = 10, coinsPerCombo = 5;
 
     [Header("Ads")]
@@ -55,9 +55,12 @@ public class Game : MonoBehaviour
     float lastAdTime = -999f;
     bool readySent;
 
+    static Vector2 baseGravity;
+
     void Awake()
     {
         I = this;
+        baseGravity = Physics2D.gravity; // project setting (Physics 2D), scaled per level
         Application.targetFrameRate = 60;
         Time.timeScale = 1f;
         LoadBlob(Portal.Load());
@@ -142,6 +145,8 @@ public class Game : MonoBehaviour
     {
         Root = root;
         levelScene = root.gameObject.scene;
+        Physics2D.gravity = baseGravity * root.gravity;
+        foreach (var r in root.rocketsInScene) r.burnTime *= root.fuel;
         Queue = new List<Trash>(Root.trashInScene);
         RocketsLeft = Root.rocketsInScene.Count;
         RocketsUsed = Scored = Missed = Combo = MaxCombo = 0;
@@ -207,6 +212,7 @@ public class Game : MonoBehaviour
         var line = Root.rocketsInScene;
         var r = Instantiate(rocketPrefab, Root.transform);
         r.transform.position = new Vector3(-1.8f, 0.9f, 0f);
+        r.burnTime *= Root.fuel;
         line.Add(r);
         RocketsLeft++;
         State = GameState.Playing;

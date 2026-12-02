@@ -8,5 +8,7 @@ Made by Harindu (StarFun Games) for Mini Jame Gam #60.
 - Sound effects: "Impact Sounds" and "Interface Sounds" by Kenney — https://kenney.nl (CC0)
 - Font: Lilita One by Juan Montoreano — Google Fonts (SIL Open Font License) (jam build)
 - Font: Bricolage Grotesque by Mathieu Triay and the Bricolage Grotesque Project Authors — https://github.com/ateliertriay/bricolage (SIL Open Font License; static ExtraBold instance)
+- Backgrounds and props: "Background Elements Redux" and "New Platformer Pack" by Kenney (CC0), via OpenGameArt
+- World backgrounds, ground tiles and props (desert, winter, graveyard, forest, sci-fi): free tilesets by GameArt2D (gameart2d.com)
 - Playgama Bridge SDK (web portal build only): Playgama, https://github.com/playgama/bridge
 - Everything else (rocket, cans, particles, music, synth SFX): made for the jam. Levels 11-30 added after the jam.
