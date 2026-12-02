@@ -53,6 +53,15 @@ public class UI : MonoBehaviour
     public Text winCoinsText;
     public GameObject adDouble, adContinue, adSkip;
 
+    [Header("Shop")]
+    public GameObject shop, adCoins;
+    public ShopCard[] shopCards;
+
+    [Serializable]
+    public class ShopCard { public Button button; public Image icon; public Text label; }
+
+    public Image hintBack;   // cream tag behind the level hint, fades with it
+
     [Header("Overlay")]
     public Text banner;
     public Text coachText;   // Tutorial writes here
@@ -65,7 +74,7 @@ public class UI : MonoBehaviour
     float hintStart;
     Vector2 fuelBase, bannerBase;
     Coroutine bannerCo;
-    int page;
+    int page, shownCoins = -1;
 
     void Awake()
     {
@@ -79,6 +88,12 @@ public class UI : MonoBehaviour
         var g = Game.I;
         if (g == null) return;
         if (g.State != shownState || g.Root != shownRoot) Show(g);
+        if (g.Coins != shownCoins) // rewards land asynchronously (ads), so follow the balance
+        {
+            shownCoins = g.Coins;
+            coinsText.text = g.Coins + " COINS";
+            if (shop.activeSelf) RefreshShop(g);
+        }
         if ((g.State == GameState.Playing || g.State == GameState.Paused) && g.Root != null) UpdateHud(g);
         else fuelRoot.localScale = Vector3.zero; // no fuel bar over the win/lose popups
     }
@@ -86,7 +101,7 @@ public class UI : MonoBehaviour
     void Show(Game g)
     {
         var s = g.State;
-        bool inLevel = s != GameState.Title && s != GameState.LevelSelect && s != GameState.Cutscene;
+        bool inLevel = s != GameState.Title && s != GameState.LevelSelect && s != GameState.Cutscene && s != GameState.Shop;
         bool entering = inLevel && g.Root != null && (g.Root != shownRoot || !hud.activeSelf); // level scene loads a frame later
         shownState = s;
         shownRoot = g.Root;
@@ -99,7 +114,9 @@ public class UI : MonoBehaviour
         if (entering) EnterLevel(g);
         hud.SetActive(inLevel);
 
-        coinsText.gameObject.SetActive(s == GameState.Title || s == GameState.LevelSelect || s == GameState.LevelWon);
+        coinsText.gameObject.SetActive(s == GameState.Title || s == GameState.LevelSelect || s == GameState.LevelWon || s == GameState.Shop);
+        shop.SetActive(s == GameState.Shop);
+        if (s == GameState.Shop) RefreshShop(g);
         coinsText.text = g.Coins + " COINS";
         adContinue.SetActive(g.CanContinue);
         adSkip.SetActive(g.CanSkip);
@@ -119,6 +136,8 @@ public class UI : MonoBehaviour
         hintStart = Time.unscaledTime;
         levelText.text = "LEVEL " + (g.LevelIndex + 1) + "  " + g.Root.levelName;
         hintText.text = g.Root.hint;
+        hintBack.rectTransform.sizeDelta = new Vector2(hintText.preferredWidth + 80f, hintBack.rectTransform.sizeDelta.y);
+        for (int i = 0; i < rocketIcons.Length; i++) rocketIcons[i].sprite = g.rocketSkins[g.Skin];
         hintText.gameObject.SetActive(false); // re-enable replays its pop-in
         hintText.gameObject.SetActive(true);
         for (int i = 0; i < rocketIcons.Length; i++) rocketIcons[i].gameObject.SetActive(i < g.Root.rocketsInScene.Count);
@@ -204,6 +223,9 @@ public class UI : MonoBehaviour
         var c = hintText.color;
         c.a = Mathf.Clamp01(1f - (Time.unscaledTime - hintStart - hintTime));
         hintText.color = c;
+        var hb = hintBack.color;
+        hb.a = c.a * 0.92f;
+        hintBack.color = hb;
     }
 
     // ---------- buttons (persistent OnClick listeners wired in the scene) ----------
@@ -229,6 +251,29 @@ public class UI : MonoBehaviour
     public void NextPack() { page++; RefreshLevels(Game.I); Sfx.Play("click"); }
     public void AdDouble() { Game.I.AdDouble(); ShowWinCoins(Game.I); }
     public void AdContinue() => Game.I.AdContinue();
+    public void OpenShop() => Game.I.GoToShop();
+    public void AdCoins() => Game.I.AdCoins();
+
+    public void ShopTap(int i)
+    {
+        var g = Game.I;
+        if (g.BuySkin(i)) { Sfx.Play("star", 1f, 1.1f); StartCoroutine(Punch(shopCards[i].button.transform, 0.35f)); }
+        else { Sfx.Play("boing"); StartCoroutine(Shake((RectTransform)shopCards[i].button.transform, 0.25f, 10f, 0f)); }
+        RefreshShop(g);
+    }
+
+    void RefreshShop(Game g)
+    {
+        for (int i = 0; i < shopCards.Length; i++)
+        {
+            var c = shopCards[i];
+            bool owned = g.Owns(i);
+            c.icon.sprite = g.rocketSkins[i];
+            c.icon.color = owned ? Color.white : new Color(1f, 1f, 1f, 0.55f);
+            c.label.text = i == g.Skin ? "EQUIPPED" : owned ? "USE" : g.skinPrices[i] + " COINS";
+        }
+        adCoins.SetActive(g.CanAdCoins);
+    }
     public void AdSkip() => Game.I.AdSkip();
     public void Next() => Game.I.NextLevel();
     public void Pause() => Game.I.TogglePause();

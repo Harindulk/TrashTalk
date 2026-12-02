@@ -9,6 +9,7 @@ public class Rocket : MonoBehaviour
     public bool Launched, Dead;
     public Rigidbody2D Body;
     public Transform Visual; // squash/tilt pivot at the rocket's bottom
+    public SpriteRenderer body; // the rocket sprite, swapped by the equipped skin
 
     [Header("Tuning")]
     public float thrust = 13f;       // acceleration along the nose when empty

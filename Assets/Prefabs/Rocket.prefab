@@ -1203,6 +1203,7 @@ MonoBehaviour:
   Dead: 0
   Body: {fileID: 4977453966178194578}
   Visual: {fileID: 196357323405145896}
+  body: {fileID: 9074592430711873972}
   thrust: 13
   damping: 1
   burnTime: 3.2

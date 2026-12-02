@@ -21,6 +21,10 @@ public class Game : MonoBehaviour
     public int coinsPerStar = 10, coinsPerCombo = 5;
     public bool unlockAll;              // testing: every level open (Editor and development builds only, never the release zip)
 
+    [Header("Shop")]
+    public Sprite[] rocketSkins;        // 0 = classic, free
+    public int[] skinPrices;
+
     [Header("Ads")]
     public int levelsPerInterstitial = 3;
     public float firstInterstitialAfter = 120f, interstitialGap = 180f; // seconds of session / since the last ad
@@ -147,7 +151,7 @@ public class Game : MonoBehaviour
         Root = root;
         levelScene = root.gameObject.scene;
         Physics2D.gravity = baseGravity * root.gravity;
-        foreach (var r in root.rocketsInScene) r.burnTime *= root.fuel;
+        foreach (var r in root.rocketsInScene) { r.burnTime *= root.fuel; ApplySkin(r); }
         Queue = new List<Trash>(Root.trashInScene);
         RocketsLeft = Root.rocketsInScene.Count;
         RocketsUsed = Scored = Missed = Combo = MaxCombo = 0;
@@ -214,6 +218,7 @@ public class Game : MonoBehaviour
         var r = Instantiate(rocketPrefab, Root.transform);
         r.transform.position = new Vector3(-1.8f, 0.9f, 0f);
         r.burnTime *= Root.fuel;
+        ApplySkin(r);
         line.Add(r);
         RocketsLeft++;
         State = GameState.Playing;
@@ -240,6 +245,36 @@ public class Game : MonoBehaviour
         lastAdTime = Time.realtimeSinceStartup;
         if (earned) reward();
     });
+
+    // ---------- Shop ----------
+
+    public int Skin => Mathf.Clamp(PlayerPrefs.GetInt("skin", 0), 0, rocketSkins.Length - 1);
+    public bool Owns(int i) => i == 0 || PlayerPrefs.GetInt("own_" + i, 0) == 1;
+    public bool CanAdCoins => Portal.CanAd(Portal.Rewarded);
+
+    public void GoToShop()
+    {
+        ShowMenuScene();
+        State = GameState.Shop;
+        Portal.Banner(true);
+    }
+
+    // Equip an owned skin, or buy it if there are enough coins. False when the player can't afford it.
+    public bool BuySkin(int i)
+    {
+        if (!Owns(i))
+        {
+            if (Coins < skinPrices[i]) return false;
+            PlayerPrefs.SetInt("own_" + i, 1);
+            SetInt("coins", Coins - skinPrices[i]);
+        }
+        SetInt("skin", i);
+        return true;
+    }
+
+    public void AdCoins() => Rewarded(() => SetInt("coins", Coins + 50));
+
+    void ApplySkin(Rocket r) { if (r.body != null && rocketSkins.Length > 0) r.body.sprite = rocketSkins[Skin]; }
 
     public void OnAdDone(string earned) => Portal.Finish(earned == "1"); // SendMessage from Portal.jslib
     public void OnPortalMute(string muted) => AudioListener.pause = muted == "1" || Portal.Showing; // platform audio/pause events, from the template
@@ -390,6 +425,8 @@ public class Game : MonoBehaviour
             if (PlayerPrefs.GetInt("skip_" + i, 0) == 1) sb.Append(";skip_" + i + "=1");
         }
         for (int i = 0; i <= LevelCount; i++) if (PlayerPrefs.GetInt("cs_" + i, 0) == 1) sb.Append(";cs_" + i + "=1");
+        sb.Append(";skin=" + Skin);
+        for (int i = 1; i < rocketSkins.Length; i++) if (Owns(i)) sb.Append(";own_" + i + "=1");
         return sb.ToString();
     }
 
