@@ -19,6 +19,7 @@ public class Game : MonoBehaviour
     public int packSize = 10;
     public int[] packStars = { 0, 15, 40, 50, 70, 90 }; // total stars needed to open each pack (about 55-60% of the stars before it)
     public int coinsPerStar = 10, coinsPerCombo = 5;
+    public bool unlockAll;              // testing: every level open (Editor and development builds only, never the release zip)
 
     [Header("Ads")]
     public int levelsPerInterstitial = 3;
@@ -273,7 +274,7 @@ public class Game : MonoBehaviour
     bool Cleared(int level) => GetStars(level) >= 1 || PlayerPrefs.GetInt("skip_" + level, 0) == 1;
 
     // Beat (or skip) the level before it, and have the stars for its pack.
-    public bool IsUnlocked(int level) => (level <= 0 || Cleared(level - 1)) && PackOpen(level / packSize);
+    public bool IsUnlocked(int level) => (unlockAll && Debug.isDebugBuild) || ((level <= 0 || Cleared(level - 1)) && PackOpen(level / packSize));
 
     public List<Trash> TakeLoad(int max)
     {

@@ -2310,6 +2310,7 @@ MonoBehaviour:
   packStars: 000000000f0000002800000032000000460000005a000000i
   coinsPerStar: 10
   coinsPerCombo: 5
+  unlockAll: 1
   levelsPerInterstitial: 3
   firstInterstitialAfter: 120
   interstitialGap: 180
