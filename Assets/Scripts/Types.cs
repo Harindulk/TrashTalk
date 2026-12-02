@@ -6,7 +6,7 @@ using UnityEngine;
 public enum TrashType { Bottle, Soda, Paper, Banana, Apple, Fish }
 public enum TrashCategory { Recycle, Food }
 public enum CanKind { Normal, Lazy, Snobby, Compost, Dumpster, Nervous, Boss }
-public enum GameState { Title, LevelSelect, Playing, LevelWon, LevelLost, Paused }
+public enum GameState { Title, LevelSelect, Playing, LevelWon, LevelLost, Paused, Cutscene }
 
 public static class TrashInfo
 {

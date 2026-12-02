@@ -11,6 +11,8 @@ public class Game : MonoBehaviour
     public string[] levelScenes;        // Level01..Level30 scene names, in play order (all in Build Settings)
     public GameObject menuBackdrop;     // scene backdrop shown behind the menus
     public Rocket rocketPrefab;         // spare rocket for the rewarded "+1 rocket"
+    public Cutscene[] cutscenes;        // the Bin Strike story, each plays once before its level
+    public static bool SkipStory;       // bots (AutoPlay, PlayerSim) turn the story off
 
     [Header("Tuning")]
     public float settleDelay = 0.6f;   // pause after everything lands before deciding win/lose/reload
@@ -124,6 +126,7 @@ public class Game : MonoBehaviour
     public void StartLevel(int index)
     {
         index = Mathf.Clamp(index, 0, LevelCount - 1);
+        if (PlayStory(index, () => StartLevel(index))) return;
         if (index != LevelIndex) Fails = 0;
         LevelIndex = index;
         Portal.Banner(false);
@@ -163,6 +166,7 @@ public class Game : MonoBehaviour
     public void NextLevel()
     {
         int next = LevelIndex + 1;
+        if (next >= LevelCount && PlayStory(LevelCount, GoToLevelSelect)) return;
         if (next >= LevelCount || !IsUnlocked(next)) { GoToLevelSelect(); return; }
         levelsSinceAd++;
         bool due = levelsSinceAd >= levelsPerInterstitial && Time.realtimeSinceStartup >= firstInterstitialAfter
@@ -171,6 +175,24 @@ public class Game : MonoBehaviour
         levelsSinceAd = 0;
         lastAdTime = Time.realtimeSinceStartup;
         Portal.Show(Portal.Interstitial, _ => StartLevel(next));
+    }
+
+    // The cutscene for this point in the story, if the player hasn't seen it yet.
+    bool PlayStory(int beforeLevel, System.Action then)
+    {
+        if (SkipStory) return false;
+        foreach (var c in cutscenes)
+        {
+            if (c == null || c.beforeLevel != beforeLevel || PlayerPrefs.GetInt("cs_" + beforeLevel, 0) == 1) continue;
+            SetInt("cs_" + beforeLevel, 1);
+            ClearLevel();
+            menuBackdrop.SetActive(true);
+            Portal.Banner(false);
+            State = GameState.Cutscene;
+            c.Play(then);
+            return true;
+        }
+        return false;
     }
 
     // ---------- Rewarded ads (always the player's choice; a missing ad just hides the button) ----------
@@ -360,6 +382,7 @@ public class Game : MonoBehaviour
             if (GetStars(i) > 0) sb.Append(";stars_" + i + "=" + GetStars(i));
             if (PlayerPrefs.GetInt("skip_" + i, 0) == 1) sb.Append(";skip_" + i + "=1");
         }
+        for (int i = 0; i <= LevelCount; i++) if (PlayerPrefs.GetInt("cs_" + i, 0) == 1) sb.Append(";cs_" + i + "=1");
         return sb.ToString();
     }
 

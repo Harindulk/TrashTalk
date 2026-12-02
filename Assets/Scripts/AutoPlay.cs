@@ -17,6 +17,7 @@ public class AutoPlay : MonoBehaviour
 
     public static void RunAll(int from, int to)
     {
+        Game.SkipStory = true;
         var go = new GameObject("AutoPlay");
         go.AddComponent<AutoPlay>().StartCoroutine(go.GetComponent<AutoPlay>().All(from, to));
     }

@@ -86,7 +86,7 @@ public class UI : MonoBehaviour
     void Show(Game g)
     {
         var s = g.State;
-        bool inLevel = s != GameState.Title && s != GameState.LevelSelect;
+        bool inLevel = s != GameState.Title && s != GameState.LevelSelect && s != GameState.Cutscene;
         bool entering = inLevel && g.Root != null && (g.Root != shownRoot || !hud.activeSelf); // level scene loads a frame later
         shownState = s;
         shownRoot = g.Root;
