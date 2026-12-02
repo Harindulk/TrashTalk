@@ -59,6 +59,8 @@ public class Game : MonoBehaviour
     int levelsSinceAd;
     float lastAdTime = -999f;
     bool readySent;
+    int pendingLoads;
+    bool titleOver; // the next level to load shows the title over it
 
     static Vector2 baseGravity;
 
@@ -73,7 +75,7 @@ public class Game : MonoBehaviour
 
     void Start()
     {
-        GoToTitle();
+        GoToTitle(); // the current level loads behind the title, so one tap starts play
         if (!readySent) { readySent = true; Portal.Message("game_ready"); }
     }
 
@@ -116,12 +118,31 @@ public class Game : MonoBehaviour
 
     // ---------- Flow ----------
 
+    // The title sits over a live level: the one in progress (the next one after a win), else the newest unplayed one.
     public void GoToTitle()
     {
-        ShowMenuScene();
-        State = GameState.Title;
-        Sfx.Music(true);
-        Portal.Banner(true);
+        int level = Root == null ? Frontier() : State == GameState.LevelWon ? Mathf.Min(LevelIndex + 1, LevelCount - 1) : LevelIndex;
+        if (!IsUnlocked(level)) level = Frontier();
+        StartLevel(level);
+        titleOver = true; // after StartLevel: if a cutscene runs first, its replay of StartLevel clears this and play starts directly
+        if (State == GameState.Playing) State = GameState.Title; // not over a cutscene
+    }
+
+    // One tap on the title: play the level underneath.
+    public void LeaveTitle()
+    {
+        if (State != GameState.Title) return;
+        if (Root == null) { titleOver = false; return; } // tapped while the level loads: Begin starts play
+        State = GameState.Playing;
+        Portal.Banner(false);
+        if (UI.I != null) UI.I.Banner(Root.levelName);
+        Portal.Message("gameplay_started");
+    }
+
+    int Frontier()
+    {
+        for (int i = 0; i < LevelCount; i++) if (IsUnlocked(i) && GetStars(i) == 0) return i;
+        return LevelCount - 1;
     }
 
     public void GoToLevelSelect()
@@ -134,6 +155,7 @@ public class Game : MonoBehaviour
     public void StartLevel(int index)
     {
         index = Mathf.Clamp(index, 0, LevelCount - 1);
+        titleOver = false;
         if (PlayStory(index, () => StartLevel(index))) return;
         if (index != LevelIndex) Fails = 0;
         LevelIndex = index;
@@ -142,12 +164,14 @@ public class Game : MonoBehaviour
         ClearLevel();
         menuBackdrop.SetActive(false);
         State = GameState.Playing;
+        pendingLoads++;
         SceneManager.LoadScene(levelScenes[LevelIndex], LoadSceneMode.Additive); // its LevelRoot calls Begin()
     }
 
     // Called by the level scene's LevelRoot when it wakes up.
     public void Begin(LevelRoot root)
     {
+        if (--pendingLoads > 0) { SceneManager.UnloadSceneAsync(root.gameObject.scene); return; } // superseded by a newer StartLevel
         Root = root;
         levelScene = root.gameObject.scene;
         Physics2D.gravity = baseGravity * root.gravity;
@@ -164,9 +188,10 @@ public class Game : MonoBehaviour
             CameraRig.I.Intro();
         }
         Root.Launcher.Reload();
+        Sfx.Music(true);
+        if (titleOver) { State = GameState.Title; Portal.Banner(true); return; }
         if (UI.I != null) UI.I.Banner(Root.levelName);
         State = GameState.Playing;
-        Sfx.Music(true);
         Portal.Message("gameplay_started");
     }
 

@@ -227,13 +227,7 @@ public class UI : MonoBehaviour
 
     // ---------- buttons (persistent OnClick listeners wired in the scene) ----------
 
-    public void Play()
-    {
-        var g = Game.I;
-        for (int i = 0; i < g.LevelCount; i++)
-            if (g.IsUnlocked(i) && g.GetStars(i) == 0) { g.StartLevel(i); return; }
-        g.GoToLevelSelect();
-    }
+    public void Play() => Game.I.LeaveTitle();
 
     public void OpenLevels()
     {
