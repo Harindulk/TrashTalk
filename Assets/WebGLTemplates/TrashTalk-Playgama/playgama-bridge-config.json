@@ -1,3 +1,7 @@
 {
-    "$schema": "https://bridge.playgama.com/v2/stable/schema.json"
+    "$schema": "https://bridge.playgama.com/v2/stable/schema.json",
+    "advertisement": {
+        "interstitial": { "preloadOnStart": false },
+        "rewarded": { "preloadOnStart": false }
+    }
 }
