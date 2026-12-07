@@ -29,6 +29,7 @@ public static class BuildWebGL
     {
         string old = PlayerSettings.WebGL.template;
         PlayerSettings.WebGL.template = template;
+        PlayerSettings.WebGL.nameFilesAsHashes = true; // new file names per build, so browsers and Unity's cache never serve an old version
         UnityEditor.WebGL.UserBuildSettings.codeOptimization = UnityEditor.WebGL.WasmCodeOptimization.DiskSizeLTO; // per-machine setting (Library/), so set it on every build
         var report = BuildPipeline.BuildPlayer(Scenes, path, BuildTarget.WebGL, BuildOptions.None);
         PlayerSettings.WebGL.template = old;
